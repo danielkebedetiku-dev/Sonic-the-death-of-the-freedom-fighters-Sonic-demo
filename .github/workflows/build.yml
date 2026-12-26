@@ -2,7 +2,7 @@ name: Build DOTFF ROM
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, MapMacros ]
   workflow_dispatch:
 
 jobs:
@@ -12,8 +12,13 @@ jobs:
       - name: Hämta källkod
         uses: actions/checkout@v4
 
+      - name: Injicera custom moves i s2.asm
+        run: python inject_moves.py
+
       - name: Kompilera ROM
-        run: echo "" | cmd /c build.bat
+        run: |
+          echo "" | cmd /c build.bat
+          if (Test-Path "s2.log") { Get-Content "s2.log" }
 
       - name: Ladda upp färdig ROM
         uses: actions/upload-artifact@v4
