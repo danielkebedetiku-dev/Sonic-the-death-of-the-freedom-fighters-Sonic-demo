@@ -1,0 +1,22 @@
+name: Build DOTFF ROM
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Hämta källkod
+        uses: actions/checkout@v4
+
+      - name: Kompilera ROM
+        run: echo "" | cmd /c build.bat
+
+      - name: Ladda upp färdig ROM
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sonic-DOTFF-Genesis
+          path: s2built.bin
