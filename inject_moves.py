@@ -1,9 +1,5 @@
 import re
 
-# ===========================================================================
-# 68K ASSEMBLY-KOD FÖR SONICS MOVESET (DOTFF GENESIS REMAKE)
-# Innehåller: Super Peel-Out, Homing Attack, Wall Jump & Boost
-# ===========================================================================
 SONIC_MOVES_ASM = """
 ; ===========================================================================
 ; SONIC MOVESET - THE DEATH OF THE FREEDOM FIGHTERS
@@ -51,8 +47,8 @@ Sonic_CheckPeelOut:
         move.b  #1,(PeelOut_Flag).w
         clr.b   (PeelOut_Timer).w
         move.b  #1,anim(a0)
-        move.w  #SndID_SpindashCharge,d0
-        jsr     (PlaySound).l
+        move.w  #$BC,d0
+        jsr     (PlaySound_Special).l
         rts
 
 .charging:
@@ -78,8 +74,8 @@ Sonic_CheckPeelOut:
 .setSpeed:
         move.w  d0,inertia(a0)
         move.w  d0,x_vel(a0)
-        move.w  #SndID_SpindashRelease,d0
-        jsr     (PlaySound).l
+        move.w  #$BE,d0
+        jsr     (PlaySound_Special).l
 .done:
         rts
 
@@ -95,8 +91,8 @@ Sonic_CheckHomingAttack:
         beq.s   .done
 
         move.b  #1,(Homing_Used).w
-        move.w  #SndID_Jump,d0
-        jsr     (PlaySound).l
+        move.w  #$A0,d0
+        jsr     (PlaySound_Special).l
 
         lea     (Object_RAM+$800).w,a1
         moveq   #$5F,d6
@@ -176,8 +172,8 @@ Sonic_CheckWallJump:
         bset    #2,status(a0)
         move.b  #2,anim(a0)
         clr.b   (Homing_Used).w
-        move.w  #SndID_Jump,d0
-        jsr     (PlaySound).l
+        move.w  #$A0,d0
+        jsr     (PlaySound_Special).l
         rts
 
 .checkLeft:
@@ -193,8 +189,8 @@ Sonic_CheckWallJump:
         bset    #2,status(a0)
         move.b  #2,anim(a0)
         clr.b   (Homing_Used).w
-        move.w  #SndID_Jump,d0
-        jsr     (PlaySound).l
+        move.w  #$A0,d0
+        jsr     (PlaySound_Special).l
 .done:
         rts
 
@@ -230,30 +226,17 @@ Sonic_CheckBoost:
         rts
 """
 
-# ===========================================================================
-# INJICERA KODEN I S2.ASM
-# ===========================================================================
 with open("s2.asm", "r", encoding="utf-8", errors="ignore") as f:
     code = f.read()
 
-# 1. Lägg in anropet under Obj01_Main
+# Lägg hela koden OVANFÖR Obj01_Main och anropa den direkt inuti Obj01_Main
 if "Obj01_Main:" in code:
     code = code.replace(
         "Obj01_Main:",
-        "Obj01_Main:\n\tbsr.w\tSonic_CustomMoves_Update",
+        SONIC_MOVES_ASM + "\nObj01_Main:\n\tbsr.w\tSonic_CustomMoves_Update",
         1
     )
-    print("OK: Injicerade Sonic_CustomMoves_Update i Obj01_Main!")
-else:
-    print("VARNING: Hittade inte Obj01_Main i s2.asm")
-
-# 2. Klistra in hela moveset-koden längst ner precis före 'end'
-code = re.sub(
-    r'(\n\s*end\s*)$',
-    r'\n' + SONIC_MOVES_ASM + r'\1',
-    code
-)
-print("OK: Injicerade alla 4 moves före end i s2.asm!")
+    print("OK: Injicerade moves + anrop vid Obj01_Main!")
 
 with open("s2.asm", "w", encoding="utf-8") as f:
     f.write(code)
